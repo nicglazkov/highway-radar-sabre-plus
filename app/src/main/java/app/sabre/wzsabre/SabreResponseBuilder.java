@@ -28,10 +28,11 @@ public class SabreResponseBuilder {
     public static final String SOURCE_CHAINS = "chains";
 
     /**
-     * Highway Radar's package. Every reply broadcast is explicitly targeted at it
-     * (Intent.setPackage) so the alert payload, a list of alerts centered on the
-     * driver's location, is delivered only to HR and cannot be harvested by any
-     * other app that registers a receiver for the (publicly known) response action.
+     * Highway Radar's package. Every reply broadcast is explicitly targeted at it, or
+     * at another host the user has allowed (HostAllowlist), with Intent.setPackage, so
+     * the alert payload, a list of alerts centered on the driver's location, cannot be
+     * harvested by any other app that registers a receiver for the (publicly known)
+     * response action.
      */
     public static final String HR_PACKAGE = "com.highwayradar.app";
 

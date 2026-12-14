@@ -90,6 +90,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Allow / Don't allow from the HostAllowlist notification. Not exported. -->
+        <receiver
+            android:name=".HostApprovalReceiver"
+            android:exported="false" />
+
         <!-- Foreground Service -->
         <service
             android:name=".SabreService"
