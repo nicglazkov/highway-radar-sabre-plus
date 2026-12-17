@@ -295,12 +295,14 @@ public class MainActivity extends Activity {
                     new String[] {"Turn off"},
                     new Runnable[] {() -> HostAllowlist.deny(this, pkg)});
         }
-        java.util.List<String> off = new java.util.ArrayList<>(HostAllowlist.knownTurnedOff(this));
-        java.util.Collections.sort(off);
-        for (String pkg : off) {
-            addHostRow(container, pkg + " is turned off and receives no alerts",
-                    new String[] {"Turn on"},
-                    new Runnable[] {() -> HostAllowlist.forget(this, pkg)});
+        // Hosts answered Don't allow (or turned off): never asked again, so they are listed here
+        // with Allow, or they could only be allowed again by clearing the app's data.
+        java.util.List<String> denied = new java.util.ArrayList<>(HostAllowlist.denied(this));
+        java.util.Collections.sort(denied);
+        for (String pkg : denied) {
+            addHostRow(container, pkg + " is not allowed and receives no alerts",
+                    new String[] {"Allow"},
+                    new Runnable[] {() -> HostAllowlist.allow(this, pkg)});
         }
         java.util.List<String> allowed = new java.util.ArrayList<>(HostAllowlist.allowed(this));
         java.util.Collections.sort(allowed);

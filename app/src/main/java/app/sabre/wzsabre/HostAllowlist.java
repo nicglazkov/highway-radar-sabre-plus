@@ -157,13 +157,6 @@ public final class HostAllowlist {
         }
     }
 
-    /** {@link #KNOWN} hosts installed with their listed certificate that the user turned off. */
-    public static Set<String> knownTurnedOff(Context c) {
-        Set<String> out = new HashSet<>();
-        for (String pkg : denied(c)) if (knownAndSigned(c, pkg)) out.add(pkg);
-        return out;
-    }
-
     /** {@link #KNOWN} hosts installed with their listed certificate and not turned off. */
     public static Set<String> knownHosts(Context c) {
         Set<String> out = new HashSet<>();
@@ -190,7 +183,8 @@ public final class HostAllowlist {
         return new HashSet<>(prefs(c).getStringSet(K_ALLOWED, new HashSet<>()));
     }
 
-    private static Set<String> denied(Context c) {
+    /** Hosts the user answered Don't allow (or turned off): listed so they can be allowed later. */
+    public static Set<String> denied(Context c) {
         return new HashSet<>(prefs(c).getStringSet(K_DENIED, new HashSet<>()));
     }
 
