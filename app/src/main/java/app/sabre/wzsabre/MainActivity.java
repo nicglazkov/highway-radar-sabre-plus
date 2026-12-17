@@ -273,8 +273,9 @@ public class MainActivity extends Activity {
         TextView intro = new TextView(this);
         intro.setTextSize(13f);
         intro.setTextColor(0xFF424242);
-        intro.setText("Highway Radar always receives alerts. Another navigation app can ask"
-                + " to receive them too; it gets them only after you allow it here.");
+        intro.setText("Highway Radar always receives alerts, and so does Vela Maps when it is the"
+                + " copy signed by Vela's developer. Another navigation app can ask to receive them"
+                + " too; it gets them only after you allow it here.");
         container.addView(intro);
         java.util.List<String> pending = new java.util.ArrayList<>(HostAllowlist.pending(this));
         java.util.Collections.sort(pending);
@@ -285,6 +286,21 @@ public class MainActivity extends Activity {
             addHostRow(container, name + " (" + pkg + ") asks for alerts",
                     new String[] {"Allow", "Don't allow"},
                     new Runnable[] {() -> HostAllowlist.allow(this, pkg), () -> HostAllowlist.deny(this, pkg)});
+        }
+        java.util.List<String> known = new java.util.ArrayList<>(HostAllowlist.knownHosts(this));
+        java.util.Collections.sort(known);
+        for (String pkg : known) {
+            if (HostAllowlist.allowed(this).contains(pkg)) continue;
+            addHostRow(container, pkg + " receives alerts (signed by its developer)",
+                    new String[] {"Turn off"},
+                    new Runnable[] {() -> HostAllowlist.deny(this, pkg)});
+        }
+        java.util.List<String> off = new java.util.ArrayList<>(HostAllowlist.knownTurnedOff(this));
+        java.util.Collections.sort(off);
+        for (String pkg : off) {
+            addHostRow(container, pkg + " is turned off and receives no alerts",
+                    new String[] {"Turn on"},
+                    new Runnable[] {() -> HostAllowlist.forget(this, pkg)});
         }
         java.util.List<String> allowed = new java.util.ArrayList<>(HostAllowlist.allowed(this));
         java.util.Collections.sort(allowed);

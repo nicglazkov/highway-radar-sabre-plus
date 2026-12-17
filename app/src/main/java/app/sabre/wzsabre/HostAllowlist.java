@@ -7,12 +7,20 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.os.Build;
 import android.util.Log;
 
 import org.json.JSONObject;
 
+import java.security.MessageDigest;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -31,6 +39,12 @@ import java.util.regex.Pattern;
  * app that names another package only sends that package's replies to it, never
  * to itself. A request with no {@code host_package}, or naming Highway Radar,
  * behaves as before.
+ *
+ * A few hosts are known by package and signing certificate ({@link #KNOWN}). One of
+ * those is answered without asking, as Highway Radar is, but only while the app
+ * installed under that package is signed with the certificate listed for it, so an
+ * app that merely takes the name is asked about like any other. The user can still
+ * turn a known host off; it is then treated as denied.
  */
 public final class HostAllowlist {
     private static final String TAG = "SABREHosts";
@@ -57,6 +71,18 @@ public final class HostAllowlist {
             Pattern.compile("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+");
     private static final int MAX_NAME = 40;
 
+    /**
+     * Hosts answered without asking: package to the SHA-256 of the certificate its
+     * published APKs are signed with, lower-case hex. Vela Maps publishes its fingerprint
+     * in its README ("Check you got the real thing").
+     */
+    static final Map<String, String> KNOWN;
+    static {
+        Map<String, String> m = new HashMap<>();
+        m.put("app.vela", "29938b4858063e42e677ff95c901cd48248a7f032a3ae85f9b9e5617568b0d36");
+        KNOWN = Collections.unmodifiableMap(m);
+    }
+
     private HostAllowlist() {}
 
     // ---- pure decisions, unit tested ----
@@ -77,10 +103,73 @@ public final class HostAllowlist {
      * host is named, the host itself when the user allowed it, or null to send nothing.
      */
     static String replyPackage(String claimed, Set<String> allowed) {
+        return replyPackage(claimed, allowed, Collections.<String>emptySet(), false);
+    }
+
+    /**
+     * As {@link #replyPackage(String, Set)}, where {@code knownAndSigned} says the claimed
+     * host is in {@link #KNOWN} and installed with its listed certificate: such a host is
+     * answered unless the user denied it.
+     */
+    static String replyPackage(String claimed, Set<String> allowed, Set<String> denied, boolean knownAndSigned) {
         if (claimed == null || SabreResponseBuilder.HR_PACKAGE.equals(claimed)) {
             return SabreResponseBuilder.HR_PACKAGE;
         }
-        return allowed.contains(claimed) ? claimed : null;
+        if (allowed.contains(claimed)) return claimed;
+        return knownAndSigned && !denied.contains(claimed) ? claimed : null;
+    }
+
+    /** Whether one certificate digest list is exactly the single listed digest. */
+    static boolean signerMatches(Set<String> digests, String expected) {
+        return expected != null && digests.size() == 1
+                && digests.contains(expected.toLowerCase(Locale.ROOT));
+    }
+
+    static String hex(byte[] b) {
+        StringBuilder sb = new StringBuilder(b.length * 2);
+        for (byte x : b) sb.append(String.format(Locale.ROOT, "%02x", x));
+        return sb.toString();
+    }
+
+    static byte[] unhex(String h) {
+        byte[] out = new byte[h.length() / 2];
+        for (int i = 0; i < out.length; i++) out[i] = (byte) Integer.parseInt(h.substring(2 * i, 2 * i + 2), 16);
+        return out;
+    }
+
+    /** Whether {@code pkg} is a {@link #KNOWN} host installed with its listed certificate. */
+    static boolean knownAndSigned(Context c, String pkg) {
+        String expected = pkg == null ? null : KNOWN.get(pkg);
+        if (expected == null) return false;
+        PackageManager pm = c.getPackageManager();
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                return pm.hasSigningCertificate(pkg, unhex(expected), PackageManager.CERT_INPUT_SHA256);
+            }
+            @SuppressWarnings("deprecation")
+            PackageInfo info = pm.getPackageInfo(pkg, PackageManager.GET_SIGNATURES);
+            Set<String> digests = new HashSet<>();
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            for (Signature s : info.signatures) digests.add(hex(md.digest(s.toByteArray())));
+            return signerMatches(digests, expected);
+        } catch (Exception e) {
+            return false;   // not installed, not visible, or unreadable: ask as for any host
+        }
+    }
+
+    /** {@link #KNOWN} hosts installed with their listed certificate that the user turned off. */
+    public static Set<String> knownTurnedOff(Context c) {
+        Set<String> out = new HashSet<>();
+        for (String pkg : denied(c)) if (knownAndSigned(c, pkg)) out.add(pkg);
+        return out;
+    }
+
+    /** {@link #KNOWN} hosts installed with their listed certificate and not turned off. */
+    public static Set<String> knownHosts(Context c) {
+        Set<String> out = new HashSet<>();
+        Set<String> d = denied(c);
+        for (String pkg : KNOWN.keySet()) if (!d.contains(pkg) && knownAndSigned(c, pkg)) out.add(pkg);
+        return out;
     }
 
     /** A host's self-reported name, cleaned for display, or the package when it gave none. */
@@ -116,7 +205,7 @@ public final class HostAllowlist {
      */
     public static synchronized String replyPackageFor(Context c, JSONObject req, boolean ask) {
         String claimed = claimedHost(req);
-        String target = replyPackage(claimed, allowed(c));
+        String target = replyPackage(claimed, allowed(c), denied(c), knownAndSigned(c, claimed));
         if (ask && target == null && validPackage(claimed) && !denied(c).contains(claimed)) {
             ask(c, claimed, displayName(req.optString(FIELD_NAME, null), claimed));
         }
@@ -154,7 +243,8 @@ public final class HostAllowlist {
 
     /** Whether an exported entry point may hand control back to {@code pkg}. */
     public static boolean mayCallBack(Context c, String pkg) {
-        return SabreResponseBuilder.HR_PACKAGE.equals(pkg) || allowed(c).contains(pkg);
+        return SabreResponseBuilder.HR_PACKAGE.equals(pkg) || allowed(c).contains(pkg)
+                || (!denied(c).contains(pkg) && knownAndSigned(c, pkg));
     }
 
     static Set<String> without(Set<String> pending, String pkg) {

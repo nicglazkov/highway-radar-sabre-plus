@@ -29,6 +29,8 @@
 
     <queries>
         <package android:name="com.highwayradar.app" />
+        <!-- HostAllowlist.KNOWN: read to check its signing certificate. -->
+        <package android:name="app.vela" />
     </queries>
 
     <application

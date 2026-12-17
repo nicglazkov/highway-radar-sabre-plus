@@ -22,7 +22,7 @@ All of this is kept locally in the app's private storage and never transmitted:
 
 ## Other apps on your phone
 
-Answers, which are lists of alerts around the location in the request, go to Highway Radar, and to any other app you have allowed under **Other apps**, and to no other app. An app you have not allowed gets nothing, and its requests trigger no fetch.
+Answers, which are lists of alerts around the location in the request, go to Highway Radar, to Vela Maps when it is signed with its developer's published certificate (unless you turn it off), and to any other app you have allowed under **Other apps**, and to no other app. An app you have not allowed gets nothing, and its requests trigger no fetch.
 
 ## What leaves your device
 

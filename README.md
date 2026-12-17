@@ -110,7 +110,7 @@ Each CHP category has two controls:
 
 ### Other apps
 
-Highway Radar always receives alerts. Another navigation app that speaks SABRE can ask for them too. The first time it does, SABRE Plus sends it nothing and shows a notification, and the request also appears under **Other apps** in the main screen. Tap **Allow** and that app receives alerts from then on, sent to it alone; **Don't allow** stops it asking. **Remove** under **Other apps** takes the permission back.
+Highway Radar always receives alerts. So does Vela Maps, without a prompt, when the installed `app.vela` is signed with the certificate Vela publishes (SHA-256 `29:93:8B:...:0D:36`); a copy signed by anyone else is asked about like any other app, and **Turn off** under **Other apps** stops it. Another navigation app that speaks SABRE can ask for them too. The first time it does, SABRE Plus sends it nothing and shows a notification, and the request also appears under **Other apps** in the main screen. Tap **Allow** and that app receives alerts from then on, sent to it alone; **Don't allow** stops it asking. **Remove** under **Other apps** takes the permission back.
 
 For developers: name your app with a `host_package` field (your package name) in the handshake and fetch JSON, and optionally a `host_name` to show in the prompt. Answers go out with `Intent.setPackage(host_package)`, so naming another app's package only sends that app's answers to it. Requests without the field are treated as Highway Radar's.
 
@@ -249,7 +249,7 @@ Pull requests welcome. Run the test suite before submitting:
 ./gradlew test
 ```
 
-315 unit tests cover the SABRE response format, which hosts may receive answers (the host allowlist), alert type mapping (including Waze category filters and report type mapping), report parsing and the road-snap report path (tile decode, segment match, acceptance), the Waze alert cache (delta merge + soft-delete), in-band Waze error classification, shrinking-box geometry, crowd-confirmation tracking, CHP XML parsing, Caltrans LCS and chain-control parsing and filtering, wildfire (WFIGS) parsing, cross-source de-duplication, the update-check version compare, config filtering, and LogTime parsing. See [BUILDING.md](BUILDING.md) for full dev setup, and [CHANGELOG.md](CHANGELOG.md) for release history.
+322 unit tests cover the SABRE response format, which hosts may receive answers (the host allowlist), alert type mapping (including Waze category filters and report type mapping), report parsing and the road-snap report path (tile decode, segment match, acceptance), the Waze alert cache (delta merge + soft-delete), in-band Waze error classification, shrinking-box geometry, crowd-confirmation tracking, CHP XML parsing, Caltrans LCS and chain-control parsing and filtering, wildfire (WFIGS) parsing, cross-source de-duplication, the update-check version compare, config filtering, and LogTime parsing. See [BUILDING.md](BUILDING.md) for full dev setup, and [CHANGELOG.md](CHANGELOG.md) for release history.
 
 ---
 

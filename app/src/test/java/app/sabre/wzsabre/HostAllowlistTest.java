@@ -65,4 +65,50 @@ public class HostAllowlistTest {
         Set<String> left = HostAllowlist.without(pending, "app.vela");
         assertEquals(Collections.singleton("app.velax\tOther"), left);
     }
+
+    // ---- known hosts (HostAllowlist.KNOWN) ----
+
+    private static final String VELA_CERT = "29938b4858063e42e677ff95c901cd48248a7f032a3ae85f9b9e5617568b0d36";
+
+    @Test public void velaIsKnownByItsPublishedCertificate() {
+        // The fingerprint in Vela's README, 29:93:8B:...:0D:36, without colons.
+        assertEquals(VELA_CERT, HostAllowlist.KNOWN.get("app.vela"));
+        assertNull(HostAllowlist.KNOWN.get("app.vela.dev"));
+    }
+
+    @Test public void aKnownSignedHostIsAnsweredWithoutAsking() {
+        assertEquals("app.vela", HostAllowlist.replyPackage("app.vela", NONE, NONE, true));
+    }
+
+    @Test public void aKnownHostWithAnotherSignerIsAskedAbout() {
+        assertNull(HostAllowlist.replyPackage("app.vela", NONE, NONE, false));
+    }
+
+    @Test public void aKnownHostTheUserTurnedOffGetsNothing() {
+        Set<String> denied = new HashSet<>(Arrays.asList("app.vela"));
+        assertNull(HostAllowlist.replyPackage("app.vela", NONE, denied, true));
+    }
+
+    @Test public void knownHostsDoNotChangeHighwayRadarOrOthers() {
+        assertEquals(HR, HostAllowlist.replyPackage(null, NONE, NONE, true));
+        assertEquals(HR, HostAllowlist.replyPackage(HR, NONE, NONE, false));
+        assertNull(HostAllowlist.replyPackage("org.other", NONE, NONE, false));
+        Set<String> allowed = new HashSet<>(Arrays.asList("org.other"));
+        assertEquals("org.other", HostAllowlist.replyPackage("org.other", allowed, NONE, false));
+    }
+
+    @Test public void signerMustBeExactlyTheListedOne() {
+        Set<String> one = new HashSet<>(Arrays.asList(VELA_CERT));
+        assertTrue(HostAllowlist.signerMatches(one, VELA_CERT));
+        assertTrue(HostAllowlist.signerMatches(one, VELA_CERT.toUpperCase()));
+        assertFalse(HostAllowlist.signerMatches(new HashSet<>(Arrays.asList("00" + VELA_CERT.substring(2))), VELA_CERT));
+        assertFalse(HostAllowlist.signerMatches(new HashSet<>(Arrays.asList(VELA_CERT, "ab")), VELA_CERT));
+        assertFalse(HostAllowlist.signerMatches(NONE, VELA_CERT));
+        assertFalse(HostAllowlist.signerMatches(one, null));
+    }
+
+    @Test public void hexRoundTrips() {
+        assertEquals(VELA_CERT, HostAllowlist.hex(HostAllowlist.unhex(VELA_CERT)));
+        assertEquals(32, HostAllowlist.unhex(VELA_CERT).length);
+    }
 }
