@@ -2,6 +2,11 @@
 
 All notable changes to this project. This project adheres to [semantic-ish versioning](https://semver.org/); dates are release dates.
 
+## [Unreleased]
+
+### Fixed
+- **A test report no longer reaches Waze.** A host can mark a report with `"test": true` while it checks its own report path. Confirm and discard already skipped Waze for those, but a report was still sent. Now a test report only draws its pin on the map. Thanks to [HEARTU2](https://github.com/HEARTU2) for finding it.
+
 ## [1.11.1] - 2026-10-23
 
 ### Fixed

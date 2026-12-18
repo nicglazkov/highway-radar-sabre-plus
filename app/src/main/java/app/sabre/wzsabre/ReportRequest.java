@@ -9,11 +9,14 @@ public final class ReportRequest {
     public final String type;
     public final boolean isOpposite;
     public final int timeDeltaS;
+    /** Set by a host checking its own report path: draw the pin, but send nothing to Waze. */
+    public final boolean test;
 
     private ReportRequest(double lat, double lon, double headingDeg, double altitudeM,
-                          String type, boolean isOpposite, int timeDeltaS) {
+                          String type, boolean isOpposite, int timeDeltaS, boolean test) {
         this.lat = lat; this.lon = lon; this.headingDeg = headingDeg; this.altitudeM = altitudeM;
         this.type = type; this.isOpposite = isOpposite; this.timeDeltaS = timeDeltaS;
+        this.test = test;
     }
 
     public static ReportRequest fromJson(String data) throws JSONException {
@@ -26,6 +29,7 @@ public final class ReportRequest {
                 o.optDouble("altitude_m", 0.0),
                 type,
                 o.optBoolean("is_opposite", false),
-                o.optInt("time_delta_s", 0));
+                o.optInt("time_delta_s", 0),
+                o.optBoolean("test", false));
     }
 }

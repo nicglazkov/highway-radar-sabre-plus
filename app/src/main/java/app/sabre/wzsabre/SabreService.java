@@ -419,7 +419,8 @@ public class SabreService extends Service {
             ReportRequest r = ReportRequest.fromJson(data);
             // 1) Echo to the HR map immediately (guaranteed pin, independent of Waze).
             userReportStore.add(r, System.currentTimeMillis());
-            // 2) Push to Waze (best-effort).
+            // 2) Push to Waze (best-effort), unless the host marked it as a test.
+            if (r.test) { Log.d(TAG, "test report, not sending: type=" + r.type); return; }
             boolean ok = wazeReporter.submit(r);
             Log.d(TAG, "Report handled: type=" + r.type + " wazeAccepted=" + ok);
         } catch (Exception e) {
