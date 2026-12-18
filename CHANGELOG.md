@@ -4,6 +4,10 @@ All notable changes to this project. This project adheres to [semantic-ish versi
 
 ## [Unreleased]
 
+### Added
+- **Other navigation apps can receive alerts, if you allow them.** Until now every answer went only to Highway Radar, so no other app could use the plugin. Another SABRE host can now name itself in its requests (an optional `host_package` field that Highway Radar does not send and does not need). The first time it asks, the plugin answers nothing and asks you instead, with a notification and in a new **Other apps** section of the main screen: **Allow** or **Don't allow**. Once allowed, its answers are sent to that app alone, the same way answers to Highway Radar are sent to Highway Radar alone. **Remove** takes the permission back, and an app you did not allow stays listed with **Allow**, so a mistaken tap can be undone. Highway Radar works exactly as before.
+- **Vela Maps is answered without asking, when it is the real Vela.** The plugin knows Vela Maps (`app.vela`) by the certificate its developer signs every release with, the fingerprint Vela publishes in its README. While the installed `app.vela` carries that certificate, it receives alerts the way Highway Radar does, with no prompt. An app that only takes the name is asked about like any other. **Turn off** under **Other apps** stops it, and **Allow** brings it back.
+
 ### Fixed
 - **A test report no longer reaches Waze.** A host can mark a report with `"test": true` while it checks its own report path. Confirm and discard already skipped Waze for those, but a report was still sent. Now a test report only draws its pin on the map. Thanks to [HEARTU2](https://github.com/HEARTU2) for finding it.
 

@@ -20,6 +20,10 @@ All of this is kept locally in the app's private storage and never transmitted:
 - **A short diagnostics log.** The app keeps a small in-memory record of recent activity (counts, category names, source health, and errors) to help troubleshooting. It is only ever sent anywhere if **you** tap **Share diagnostics** and choose to share it. It contains no location, street names, alert IDs, or personal data.
 - **A local crash log.** If the app crashes, a summary is written to a private file so you can optionally include it when reporting a bug. It stays on your device unless you choose to share it.
 
+## Other apps on your phone
+
+Answers, which are lists of alerts around the location in the request, go to Highway Radar, to Vela Maps when it is signed with its developer's published certificate (unless you turn it off), and to any other app you have allowed under **Other apps**, and to no other app. An app you have not allowed gets nothing, and its requests trigger no fetch.
+
 ## What leaves your device
 
 To show you road conditions, the app fetches data from public and third-party sources. These requests go directly from your device to those services; they do not pass through any SABRE Plus server.

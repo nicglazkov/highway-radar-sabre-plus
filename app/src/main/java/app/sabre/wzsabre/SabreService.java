@@ -283,9 +283,16 @@ public class SabreService extends Service {
         requestExecutor.submit(() -> {
             // Parsed up front so the catch block can still answer HR with an error
             // response: an unanswered request makes HR show "plugin not responding".
-            String requestId = null, responseAction = null;
+            String requestId = null, responseAction = null, target = null;
             try {
                 JSONObject req = new JSONObject(data);
+                // Highway Radar, or another host the user has allowed (HostAllowlist).
+                // Any other request gets no answer and costs no fetch.
+                target = HostAllowlist.replyPackageFor(this, req, false);
+                if (target == null) {
+                    Log.d(TAG, "Fetch from a host not allowed: ignored");
+                    return;
+                }
                 requestId      = req.getString("request_id");
                 responseAction = req.getString("response_action");
                 double lat    = req.has("lat")      ? req.getDouble("lat")      : req.getDouble("latitude");
@@ -400,12 +407,12 @@ public class SabreService extends Service {
                 List<SabreAlert> finalAlerts = AlertDeduper.dedupe(allAlerts);
                 DebugLog.recordFetch(finalAlerts, rawCount);
                 Log.d(TAG, "Sending " + finalAlerts.size() + " alerts (" + rawCount + " before dedupe)");
-                sendFetchResponse(responseAction, requestId, finalAlerts);
+                sendFetchResponse(target, responseAction, requestId, finalAlerts);
             } catch (Exception e) {
                 Log.e(TAG, "Error handling fetch request", e);
-                if (requestId != null && responseAction != null) {
+                if (target != null && requestId != null && responseAction != null) {
                     try {
-                        sendErrorResponse(responseAction, requestId, e);
+                        sendErrorResponse(target, responseAction, requestId, e);
                     } catch (Exception e2) {
                         Log.e(TAG, "Failed to send error response", e2);
                     }
@@ -444,14 +451,14 @@ public class SabreService extends Service {
         }
     }
 
-    private void sendErrorResponse(String responseAction, String requestId, Exception cause)
+    private void sendErrorResponse(String target, String responseAction, String requestId, Exception cause)
             throws JSONException {
         JSONObject root = new JSONObject();
         root.put("request_id", requestId);
         root.put("error_message", "plugin error: " + cause.getClass().getSimpleName());
         root.put("response", JSONObject.NULL);
         Intent intent = new Intent(responseAction);
-        intent.setPackage(SabreResponseBuilder.HR_PACKAGE);   // deliver only to HR
+        intent.setPackage(target);   // deliver only to HR or an allowed host
         intent.putExtra("data", root.toString());
         sendBroadcast(intent);
         Log.w(TAG, "Error response sent to: " + responseAction);
@@ -500,7 +507,7 @@ public class SabreService extends Service {
         return out;
     }
 
-    private void sendFetchResponse(String responseAction, String requestId,
+    private void sendFetchResponse(String target, String responseAction, String requestId,
                                     List<SabreAlert> alerts) throws JSONException {
         // Split into batches of MAX_ALERTS_PER_BATCH, each its own broadcast, with
         // n_batches/batch_id set: mirrors the official wzsabre. Always ≥1 batch
@@ -514,7 +521,7 @@ public class SabreService extends Service {
             String responseJson = SabreResponseBuilder.build(
                     requestId, alerts.subList(from, to), nBatches, i);
             Intent intent = new Intent(responseAction);
-            intent.setPackage(SabreResponseBuilder.HR_PACKAGE);   // deliver only to HR
+            intent.setPackage(target);   // deliver only to HR or an allowed host
             intent.putExtra("data", responseJson);
             sendBroadcast(intent);
             Log.d(TAG, "Response batch " + (i + 1) + "/" + nBatches + " sent to: " + responseAction);

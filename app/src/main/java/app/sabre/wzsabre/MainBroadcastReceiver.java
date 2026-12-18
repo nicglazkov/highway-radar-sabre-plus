@@ -97,9 +97,10 @@ public class MainBroadcastReceiver extends BroadcastReceiver {
         DebugLog.handshakeReceived();
         String rawData = intent.getStringExtra("data");
         String responseAction = null;
+        JSONObject req = null;
         if (rawData != null) {
             try {
-                JSONObject req = new JSONObject(rawData);
+                req = new JSONObject(rawData);
                 responseAction = req.optString("response_action", null);
                 Log.d(TAG, "Discovery request: " + rawData);
             } catch (Exception e) {
@@ -110,6 +111,12 @@ public class MainBroadcastReceiver extends BroadcastReceiver {
             responseAction = intent.getStringExtra("response_action");
         if (responseAction == null) {
             Log.e(TAG, "No response_action in handshake, cannot respond");
+            return;
+        }
+        // Highway Radar, or another host the user has allowed (HostAllowlist).
+        String target = HostAllowlist.replyPackageFor(context, req, true);
+        if (target == null) {
+            Log.d(TAG, "Handshake from a host not allowed (yet): not answering");
             return;
         }
         String pkg = context.getPackageName();
@@ -141,7 +148,7 @@ public class MainBroadcastReceiver extends BroadcastReceiver {
         // discovery response strictly, so an extra key breaks discovery.
         response.put("alternative_startup_activity", pkg + ".AltStartupActivity");
         Intent resp = new Intent(responseAction);
-        resp.setPackage(SabreResponseBuilder.HR_PACKAGE);   // deliver only to HR
+        resp.setPackage(target);   // deliver only to HR or an allowed host
         resp.putExtra("data", response.toString());
         context.sendBroadcast(resp);
         Log.d(TAG, "Handshake response sent to: " + responseAction + " data: " + response);

@@ -29,6 +29,8 @@
 
     <queries>
         <package android:name="com.highwayradar.app" />
+        <!-- HostAllowlist.KNOWN: read to check its signing certificate. -->
+        <package android:name="app.vela" />
     </queries>
 
     <application
@@ -89,6 +91,11 @@
                 <action android:name="app.sabre.wzsabre.SHUTDOWN" />
             </intent-filter>
         </receiver>
+
+        <!-- Allow / Don't allow from the HostAllowlist notification. Not exported. -->
+        <receiver
+            android:name=".HostApprovalReceiver"
+            android:exported="false" />
 
         <!-- Foreground Service -->
         <service

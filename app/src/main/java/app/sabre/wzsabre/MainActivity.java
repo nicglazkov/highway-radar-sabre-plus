@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
         buildUpdateNotifySwitch();
         buildAgeSpinner();
         buildDiagnostics();
+        buildHosts();
         buildReportButton();
         buildShareDiagnostics();
         buildPrivacyButton();
@@ -260,6 +261,75 @@ public class MainActivity extends Activity {
         // Sources refresh in the background after the service starts, so re-render the
         // diagnostics each time the screen is shown to pick up fresh numbers.
         buildDiagnostics();
+        buildHosts();
+    }
+
+    // ── Other apps (HostAllowlist) ────────────────────────────────────────────
+
+    /** Apps besides Highway Radar that asked for alerts, with Allow / Don't allow / Remove. */
+    private void buildHosts() {
+        LinearLayout container = findViewById(R.id.hostContainer);
+        container.removeAllViews();
+        TextView intro = new TextView(this);
+        intro.setTextSize(13f);
+        intro.setTextColor(0xFF424242);
+        intro.setText("Highway Radar always receives alerts, and so does Vela Maps when it is the"
+                + " copy signed by Vela's developer. Another navigation app can ask to receive them"
+                + " too; it gets them only after you allow it here.");
+        container.addView(intro);
+        java.util.List<String> pending = new java.util.ArrayList<>(HostAllowlist.pending(this));
+        java.util.Collections.sort(pending);
+        for (String entry : pending) {
+            String[] parts = entry.split("\t", 2);
+            String pkg = parts[0];
+            String name = parts.length > 1 ? parts[1] : pkg;
+            addHostRow(container, name + " (" + pkg + ") asks for alerts",
+                    new String[] {"Allow", "Don't allow"},
+                    new Runnable[] {() -> HostAllowlist.allow(this, pkg), () -> HostAllowlist.deny(this, pkg)});
+        }
+        java.util.List<String> known = new java.util.ArrayList<>(HostAllowlist.knownHosts(this));
+        java.util.Collections.sort(known);
+        for (String pkg : known) {
+            if (HostAllowlist.allowed(this).contains(pkg)) continue;
+            addHostRow(container, pkg + " receives alerts (signed by its developer)",
+                    new String[] {"Turn off"},
+                    new Runnable[] {() -> HostAllowlist.deny(this, pkg)});
+        }
+        // Hosts answered Don't allow (or turned off): never asked again, so they are listed here
+        // with Allow, or they could only be allowed again by clearing the app's data.
+        java.util.List<String> denied = new java.util.ArrayList<>(HostAllowlist.denied(this));
+        java.util.Collections.sort(denied);
+        for (String pkg : denied) {
+            addHostRow(container, pkg + " is not allowed and receives no alerts",
+                    new String[] {"Allow"},
+                    new Runnable[] {() -> HostAllowlist.allow(this, pkg)});
+        }
+        java.util.List<String> allowed = new java.util.ArrayList<>(HostAllowlist.allowed(this));
+        java.util.Collections.sort(allowed);
+        for (String pkg : allowed) {
+            addHostRow(container, pkg + " receives alerts",
+                    new String[] {"Remove"},
+                    new Runnable[] {() -> HostAllowlist.forget(this, pkg)});
+        }
+    }
+
+    private void addHostRow(LinearLayout container, String text, String[] labels, Runnable[] actions) {
+        TextView tv = new TextView(this);
+        tv.setTextSize(14f);
+        tv.setTextColor(0xFF212121);
+        tv.setPadding(0, 16, 0, 4);
+        tv.setText(text);
+        container.addView(tv);
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < labels.length; i++) {
+            Button b = new Button(this);
+            b.setText(labels[i]);
+            Runnable act = actions[i];
+            b.setOnClickListener(v -> { act.run(); buildHosts(); });
+            buttons.addView(b);
+        }
+        container.addView(buttons);
     }
 
     // ── Diagnostics panel ─────────────────────────────────────────────────────
