@@ -27,6 +27,14 @@ public class ReportRequestTest {
         ReportRequest r = ReportRequest.fromJson("{\"lat\":1.0,\"lon\":2.0,\"type\":\"ACCIDENT_MINOR\"}");
         assertEquals(0, r.timeDeltaS);
         assertFalse(r.isOpposite);
+        assertFalse(r.test);
+    }
+
+    @Test
+    public void reportReadsTestFlag() throws JSONException {
+        ReportRequest r = ReportRequest.fromJson(
+            "{\"lat\":1.0,\"lon\":2.0,\"type\":\"POLICE_VISIBLE\",\"test\":true}");
+        assertTrue(r.test);
     }
 
     @Test(expected = JSONException.class)
