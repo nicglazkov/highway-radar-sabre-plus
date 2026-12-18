@@ -70,6 +70,8 @@ public final class HostAllowlist {
     private static final Pattern PACKAGE_NAME =
             Pattern.compile("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+");
     private static final int MAX_NAME = 40;
+    /** Most apps that can wait for an answer at once, so a flood of made-up names cannot fill the list. */
+    static final int MAX_PENDING = 5;
 
     /**
      * Hosts answered without asking: package to the SHA-256 of the certificate its
@@ -241,6 +243,11 @@ public final class HostAllowlist {
                 || (!denied(c).contains(pkg) && knownAndSigned(c, pkg));
     }
 
+    /** Whether {@code pkg} may be added to the pending requests: it is already there, or there is room. */
+    static boolean roomToAsk(Set<String> pending, String pkg) {
+        return without(pending, pkg).size() < pending.size() || pending.size() < MAX_PENDING;
+    }
+
     static Set<String> without(Set<String> pending, String pkg) {
         Set<String> out = new HashSet<>();
         for (String e : pending) if (!e.equals(pkg) && !e.startsWith(pkg + "\t")) out.add(e);
@@ -255,6 +262,10 @@ public final class HostAllowlist {
      * was dismissed, or notifications were off when it was first posted).
      */
     private static void ask(Context c, String pkg, String name) {
+        if (!roomToAsk(pending(c), pkg)) {
+            Log.w(TAG, "too many apps waiting for an answer, not asking about " + pkg);
+            return;
+        }
         Set<String> p = without(pending(c), pkg);
         p.add(pkg + "\t" + name);
         prefs(c).edit().putStringSet(K_PENDING, p).apply();

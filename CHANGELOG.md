@@ -9,6 +9,7 @@ All notable changes to this project. This project adheres to [semantic-ish versi
 - **Vela Maps is answered without asking, when it is the real Vela.** The plugin knows Vela Maps (`app.vela`) by the certificate its developer signs every release with, the fingerprint Vela publishes in its README. While the installed `app.vela` carries that certificate, it receives alerts the way Highway Radar does, with no prompt. An app that only takes the name is asked about like any other. **Turn off** under **Other apps** stops it, and **Allow** brings it back.
 
 ### Fixed
+- At most 5 apps can wait for an answer under **Other apps** at once, so an app cannot fill the list and the notification shade with made-up names.
 - **A test report no longer reaches Waze.** A host can mark a report with `"test": true` while it checks its own report path. Confirm and discard already skipped Waze for those, but a report was still sent. Now a test report only draws its pin on the map. Thanks to [HEARTU2](https://github.com/HEARTU2) for finding it.
 
 ## [1.11.1] - 2026-10-23

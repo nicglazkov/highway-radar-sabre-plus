@@ -111,4 +111,14 @@ public class HostAllowlistTest {
         assertEquals(VELA_CERT, HostAllowlist.hex(HostAllowlist.unhex(VELA_CERT)));
         assertEquals(32, HostAllowlist.unhex(VELA_CERT).length);
     }
+
+    @Test public void pendingRequestsAreCapped() {
+        Set<String> pending = new HashSet<>();
+        for (int i = 0; i < HostAllowlist.MAX_PENDING; i++) pending.add("com.example.app" + i + "\tApp " + i);
+        assertFalse(HostAllowlist.roomToAsk(pending, "com.example.other"));
+        // A host already waiting can ask again (its notification may have been dismissed).
+        assertTrue(HostAllowlist.roomToAsk(pending, "com.example.app0"));
+        pending.remove("com.example.app0\tApp 0");
+        assertTrue(HostAllowlist.roomToAsk(pending, "com.example.other"));
+    }
 }
